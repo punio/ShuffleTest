@@ -10,6 +10,7 @@ public static class Candidates
         new("毎回ランダム", (items, random) => new RandomPickPlayer(items, random)),
         new("Fisher-Yates", (items, random) => new FisherYatesPlayer(items, random)),
         new("直近半分を除外", (items, random) => new ExcludeRecentPlayer(items, random, items.Count / 2)),
+        new("待つほど優先", (items, random) => new WaitWeightedPlayer(items, random, items.Count * 3 / 10)),
         new("[ダミー] 連番", (items, _) => new SequentialPlayer(items)),
         new("[ダミー] 同じ値", (items, _) => new ConstantPlayer(items)),
     ];
