@@ -5,6 +5,7 @@ const int ItemCount = 100;   // 渡す数列は 0～99
 const int Draws = 100_000;   // 1 試行で「次の数値を取得」する回数
 const int Trials = 10;       // 乱数シードを変えて繰り返す回数
 const int BaseSeed = 12345;
+const int ImageDraws = 30_000; // 画像に描く取得回数。画像の横幅は ImageDraws / ItemCount px
 
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -62,6 +63,20 @@ PrintTable(
         $"{r.Performance.CreateAllocated:N0} B",
         $"{r.Performance.Retained:N0} B",
     }));
+
+string imageDirectory = Path.GetFullPath("images");
+Directory.CreateDirectory(imageDirectory);
+foreach (var candidate in Candidates.All)
+{
+    var player = candidate.Create(items, new Random(BaseSeed));
+    var outputs = new int[ImageDraws];
+    for (int i = 0; i < outputs.Length; i++)
+        outputs[i] = player.Next();
+    string fileName = string.Join("_", candidate.Name.Split(Path.GetInvalidFileNameChars()));
+    AppearanceImage.Save(Path.Combine(imageDirectory, fileName + ".png"), outputs, ItemCount);
+}
+Console.WriteLine();
+Console.WriteLine($"■ 出現の画像（{ImageDraws:N0} 回分）: {imageDirectory}");
 
 static void PrintTable(string[] header, IEnumerable<string[]> body)
 {
