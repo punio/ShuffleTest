@@ -1,3 +1,5 @@
+using ShuffleTest.Algorithms;
+
 namespace ShuffleTest;
 
 public static class Candidates
@@ -5,6 +7,9 @@ public static class Candidates
     /// <summary>実験対象の一覧。アルゴリズムを実装したらここに追加する。</summary>
     public static IReadOnlyList<Candidate> All { get; } =
     [
+        new("毎回ランダム", (items, random) => new RandomPickPlayer(items, random)),
+        new("Fisher-Yates", (items, random) => new FisherYatesPlayer(items, random)),
+        new("直近半分を除外", (items, random) => new ExcludeRecentPlayer(items, random, items.Count / 2)),
         new("[ダミー] 連番", (items, _) => new SequentialPlayer(items)),
         new("[ダミー] 同じ値", (items, _) => new ConstantPlayer(items)),
     ];
