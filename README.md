@@ -5,9 +5,19 @@
 - .NET 11 / C# コンソールアプリ
 - `ShuffleTest.slnx` を Visual Studio 2026 で開く
 
+基本の実験：
+
 ```bash
 dotnet run -c Release --project src/ShuffleTest
 ```
+
+アーティスト実験：
+
+```bash
+dotnet run -c Release --project src/ShuffleTest -- artist
+```
+
+Visual Studio では、起動プロファイルで実験を選びます。経緯・結果・考察は [docs](docs/README.md) に記録しています。以下は基本の実験の説明で、アーティスト実験については [docs/02-artist.md](docs/02-artist.md) を見てください。
 
 ## 実験内容
 

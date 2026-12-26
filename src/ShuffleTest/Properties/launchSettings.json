@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "基本の実験": {
+      "commandName": "Project"
+    },
+    "アーティスト実験": {
+      "commandName": "Project",
+      "commandLineArgs": "artist"
+    }
+  }
+}

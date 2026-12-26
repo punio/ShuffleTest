@@ -1,5 +1,6 @@
 using System.Text;
 using ShuffleTest;
+using ShuffleTest.Artist;
 using ShuffleTest.Library;
 
 const int ItemCount = 100;   // 渡す数列は 0～99
@@ -13,6 +14,12 @@ int[] stateSizeItemCounts = [100, 1_000, 10_000]; // 保存サイズを測る曲
 const int ImageDraws = 30_000; // 画像に描く取得回数。画像の横幅は ImageDraws / ItemCount px
 
 Console.OutputEncoding = Encoding.UTF8;
+
+if (args is ["artist"])
+{
+    ArtistExperiment.Run();
+    return;
+}
 
 IReadOnlyList<int> items = Array.AsReadOnly(Enumerable.Range(0, ItemCount).ToArray());
 
@@ -40,7 +47,7 @@ rows = [.. rows.OrderByDescending(r => r.Scores.Average(s => s.Score))];
 
 Console.WriteLine();
 Console.WriteLine("■ 採点（全試行の平均）  最長待ち・予測可能は参考値で、点数には含まない");
-PrintTable(
+ConsoleTable.Print(
     ["名前", "得点", "最低", "最高", "連続", "近接", "偏り", "既視感", "放置", "最長待ち", "予測可能"],
     rows.Select(r => new[]
     {
@@ -59,7 +66,7 @@ PrintTable(
 
 Console.WriteLine();
 Console.WriteLine("■ 負荷");
-PrintTable(
+ConsoleTable.Print(
     ["名前", "時間/回", "確保/回", "生成時の確保", "実行後の保持"],
     rows.Select(r => new[]
     {
@@ -76,7 +83,7 @@ var sampledStates = Candidates.All.ToDictionary(
 
 Console.WriteLine();
 Console.WriteLine($"■ 中断・再開（{ResumeInterval} 回ごとに保存して再開）  保存サイズは最大値");
-PrintTable(
+ConsoleTable.Print(
     ["名前", "中断なし", "中断あり", .. stateSizeItemCounts.Select(n => $"{n:N0}曲")],
     rows.Select(r =>
     {
@@ -98,7 +105,7 @@ PrintTable(
 
 Console.WriteLine();
 Console.WriteLine($"■ 中断中の曲の増減（{EditInterval} 回ごとに {EditSongs} 曲を入れ替え）  保存サイズは ID を 16 バイトとした最大値");
-PrintTable(
+ConsoleTable.Print(
     ["名前", "増減なし", "対応版", "履歴を破棄", "新曲の初回(平均)", "新曲の初回(最長)", .. stateSizeItemCounts.Select(n => $"{n:N0}曲")],
     LibraryCandidate.All
         .Select(candidate =>
@@ -136,20 +143,3 @@ foreach (var candidate in Candidates.All)
 }
 Console.WriteLine();
 Console.WriteLine($"■ 出現の画像（{ImageDraws:N0} 回分）: {imageDirectory}");
-
-static void PrintTable(string[] header, IEnumerable<string[]> body)
-{
-    string[][] lines = [header, .. body];
-    int[] widths = [.. header.Select((_, column) => lines.Max(line => DisplayWidth(line[column])))];
-    foreach (var line in lines)
-    {
-        Console.WriteLine(string.Join("  ", line.Select((cell, column) =>
-        {
-            string padding = new(' ', widths[column] - DisplayWidth(cell));
-            return column == 0 ? cell + padding : padding + cell;
-        })));
-    }
-}
-
-// 全角文字は 2 桁分の幅として数える
-static int DisplayWidth(string text) => text.Sum(c => c >= 0x1100 ? 2 : 1);
