@@ -1,6 +1,6 @@
 namespace ShuffleTest;
 
-/// <summary>減点の強さ。調整するときはここを変える。</summary>
+/// <summary>減点の強さと基準。調整するときはここを変え、PARAMETERS.md も更新する。</summary>
 public static class ScoringRules
 {
     public const double MaxScore = 100;
@@ -17,8 +17,8 @@ public static class ScoringRules
     /// <summary>放置：長く出てこない状態の数値が、平均して全体の 1% あるごとに 1 点。</summary>
     public const double NeglectWeight = 100;
 
-    /// <summary>放置とみなす回数。これを超えて出てこないと減点。個数の 3 倍（100 個なら 300 回）。</summary>
-    public static int NeglectThreshold(int itemCount) => itemCount * 3;
+    /// <summary>放置とみなす回数。これを超えて出てこないと減点。個数の 1.5 倍（100 個なら 150 回）。</summary>
+    public static int NeglectThreshold(int itemCount) => itemCount * 3 / 2;
 
     /// <summary>既視感：直近の並びと似た並びが過去にあった割合 1% につき 1 点。</summary>
     public const double DejaVuWeight = 100;
