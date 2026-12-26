@@ -4,13 +4,31 @@ namespace ShuffleTest;
 
 public static class Candidates
 {
+    public static int ExcludeRecentCount(int itemCount) => itemCount / 2;
+
+    public static int WaitWeightedExcludeCount(int itemCount) => itemCount * 3 / 10;
+
+    public static Candidate RandomPick { get; } =
+        new("毎回ランダム", (items, random, _) => new RandomPickPlayer(items, random));
+
+    public static Candidate FisherYates { get; } =
+        new("Fisher-Yates", (items, random, state) => new FisherYatesPlayer(items, random, state));
+
+    public static Candidate ExcludeRecent { get; } =
+        new("直近半分を除外", (items, random, state) =>
+            new ExcludeRecentPlayer(items, random, ExcludeRecentCount(items.Count), state));
+
+    public static Candidate WaitWeighted { get; } =
+        new("待つほど優先", (items, random, state) =>
+            new WaitWeightedPlayer(items, random, WaitWeightedExcludeCount(items.Count), state));
+
     /// <summary>実験対象の一覧。アルゴリズムを実装したらここに追加する。</summary>
     public static IReadOnlyList<Candidate> All { get; } =
     [
-        new("毎回ランダム", (items, random, _) => new RandomPickPlayer(items, random)),
-        new("Fisher-Yates", (items, random, state) => new FisherYatesPlayer(items, random, state)),
-        new("直近半分を除外", (items, random, state) => new ExcludeRecentPlayer(items, random, items.Count / 2, state)),
-        new("待つほど優先", (items, random, state) => new WaitWeightedPlayer(items, random, items.Count * 3 / 10, state)),
+        RandomPick,
+        FisherYates,
+        ExcludeRecent,
+        WaitWeighted,
         new("[ダミー] 連番", (items, _, state) => new SequentialPlayer(items, state)),
         new("[ダミー] 同じ値", (items, _, _) => new ConstantPlayer(items)),
     ];

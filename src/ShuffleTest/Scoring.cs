@@ -54,19 +54,31 @@ public sealed record ScoreResult(
             - ConsecutivePenalty - NearPenalty - BiasPenalty - DejaVuPenalty - NeglectPenalty);
 }
 
+/// <summary>曲が数列に含まれていた期間。Start 回目（0 始まり）から End 回目の直前まで。</summary>
+public readonly record struct SongPeriod(int Start, int End);
+
 public static class Scorer
 {
     /// <param name="outputs">返ってきた数値の列。各値は 0 以上 itemCount 未満。</param>
     public static ScoreResult Evaluate(ReadOnlySpan<int> outputs, int itemCount)
     {
+        var periods = new SongPeriod[itemCount];
+        Array.Fill(periods, new SongPeriod(0, outputs.Length));
+        return Evaluate(outputs, itemCount, periods);
+    }
+
+    /// <summary>途中で曲が入れ替わる場合の採点。</summary>
+    /// <param name="outputs">返ってきた曲の番号の列。番号は periods の添字</param>
+    /// <param name="itemCount">同時に含まれる曲数（常に一定であること）</param>
+    /// <param name="periods">曲ごとの、数列に含まれていた期間</param>
+    public static ScoreResult Evaluate(ReadOnlySpan<int> outputs, int itemCount, IReadOnlyList<SongPeriod> periods)
+    {
         ArgumentOutOfRangeException.ThrowIfLessThan(itemCount, 2);
         ArgumentOutOfRangeException.ThrowIfLessThan(outputs.Length, 2);
 
         int window = ScoringRules.NearWindow(itemCount);
-        var counts = new int[itemCount];
-        var lastSeen = new int[itemCount];
-        Array.Fill(lastSeen, -1);
-        var transitions = new int[itemCount, itemCount];
+        var counts = new int[periods.Count];
+        int[] lastSeen = [.. periods.Select(p => p.Start - 1)]; // まだ出ていない曲は、加わった時点から待ちを数える
 
         int consecutive = 0;
         double near = 0;
@@ -77,11 +89,11 @@ public static class Scorer
         for (int i = 0; i < outputs.Length; i++)
         {
             int value = outputs[i];
-            if ((uint)value >= (uint)itemCount)
+            if ((uint)value >= (uint)periods.Count || i < periods[value].Start || i >= periods[value].End)
                 throw new InvalidOperationException($"{i + 1} 回目に、渡した数列にない値 {value} が返されました。");
 
             int gap = i - lastSeen[value];
-            if (lastSeen[value] >= 0)
+            if (counts[value] > 0)
             {
                 if (gap == 1)
                     consecutive++;
@@ -92,22 +104,20 @@ public static class Scorer
             AddWait(gap - 1);
             lastSeen[value] = i;
             counts[value]++;
-            if (i > 0)
-                transitions[outputs[i - 1], value]++;
         }
 
-        foreach (int last in lastSeen)
-            AddWait(outputs.Length - 1 - last); // 最後まで出てこないままの分
+        for (int song = 0; song < periods.Count; song++)
+            AddWait(periods[song].End - 1 - lastSeen[song]); // 最後まで出てこないままの分
 
         double pairs = outputs.Length - 1;
         return new ScoreResult(
             ScoringRules.ConsecutiveWeight * consecutive / pairs,
             ScoringRules.NearWeight * near / pairs,
-            ScoringRules.BiasWeight * Bias(counts, outputs.Length),
-            ScoringRules.DejaVuWeight * DejaVu(outputs, itemCount),
+            ScoringRules.BiasWeight * Bias(counts, periods, itemCount),
+            ScoringRules.DejaVuWeight * DejaVu(outputs, itemCount, periods.Count),
             ScoringRules.NeglectWeight * neglected / ((double)outputs.Length * itemCount),
             longestWait,
-            MostCommonNextCount(transitions) / pairs);
+            MostCommonNextCount(outputs, periods.Count) / pairs);
 
         void AddWait(int wait)
         {
@@ -117,30 +127,34 @@ public static class Scorer
     }
 
     /// <summary>
-    /// 出現回数の変動係数（標準偏差 ÷ 平均）。
+    /// 出現回数の変動係数（標準偏差 ÷ 平均）。期待する回数は、含まれていた期間に比例する。
     /// 偏りのない乱数でも試行回数が有限なら多少ばらつくので、その分は差し引く。
     /// </summary>
-    private static double Bias(int[] counts, int total)
+    private static double Bias(int[] counts, IReadOnlyList<SongPeriod> periods, int itemCount)
     {
-        double mean = (double)total / counts.Length;
-        double variance = counts.Average(c => (c - mean) * (c - mean));
-        double observed = variance / (mean * mean);
-        double expectedNoise = (counts.Length - 1) / (double)total;
-        return Math.Sqrt(Math.Max(0, observed - expectedNoise));
+        double squaredError = 0, squaredExpected = 0, noise = 0;
+        for (int song = 0; song < counts.Length; song++)
+        {
+            double expected = (double)(periods[song].End - periods[song].Start) / itemCount;
+            squaredError += (counts[song] - expected) * (counts[song] - expected);
+            squaredExpected += expected * expected;
+            noise += expected * (1 - 1.0 / itemCount);
+        }
+        return Math.Sqrt(Math.Max(0, (squaredError - noise) / squaredExpected));
     }
 
     /// <summary>
     /// 直近 3 個の組が、過去の狭い範囲に固まって出ていた割合。
     /// 乱数でも偶然に一致する分は差し引き、「すべて一致」が 1 になるよう補正する。
     /// </summary>
-    private static double DejaVu(ReadOnlySpan<int> outputs, int itemCount)
+    private static double DejaVu(ReadOnlySpan<int> outputs, int itemCount, int songCount)
     {
         if (itemCount < 3 || outputs.Length < 3)
             return 0;
 
         int lookback = ScoringRules.DejaVuLookback(itemCount);
         var previous = new int[outputs.Length]; // 同じ値が前回出た位置
-        var lastSeen = new int[itemCount];
+        var lastSeen = new int[songCount];
         Array.Fill(lastSeen, -1);
 
         int hits = 0;
@@ -188,17 +202,22 @@ public static class Scorer
     }
 
     /// <summary>「直前がこの値なら次はこれ」と、最も多い組み合わせを答え続けたときの正解数。</summary>
-    private static double MostCommonNextCount(int[,] transitions)
+    private static double MostCommonNextCount(ReadOnlySpan<int> outputs, int songCount)
     {
-        int n = transitions.GetLength(0);
-        double sum = 0;
-        for (int from = 0; from < n; from++)
+        // （直前, 次）の組を並べ替え、同じ組が続く長さを数える
+        var pairs = new long[outputs.Length - 1];
+        for (int i = 0; i < pairs.Length; i++)
+            pairs[i] = (long)outputs[i] * songCount + outputs[i + 1];
+        Array.Sort(pairs);
+
+        var most = new int[songCount];
+        int run = 0;
+        for (int i = 0; i < pairs.Length; i++)
         {
-            int max = 0;
-            for (int to = 0; to < n; to++)
-                max = Math.Max(max, transitions[from, to]);
-            sum += max;
+            run = i > 0 && pairs[i] == pairs[i - 1] ? run + 1 : 1;
+            long from = pairs[i] / songCount;
+            most[from] = Math.Max(most[from], run);
         }
-        return sum;
+        return most.Sum();
     }
 }

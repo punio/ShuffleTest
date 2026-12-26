@@ -21,22 +21,22 @@ public static class ResumeMeter
         }
     }
 
-    /// <summary>保存データの最大サイズ（バイト）。中断する時点で変わるので、しばらく再生した後の複数の時点で測る。</summary>
-    public static int MaxStateSize(Candidate candidate, int itemCount, int seed)
+    /// <summary>しばらく再生した後の、複数の時点での状態。保存サイズは中断する時点で変わるので、最大値を調べるのに使う。</summary>
+    public static List<int[]> SampleStates(Candidate candidate, int itemCount, int seed)
     {
         const int Samples = 20;
         var player = candidate.Create(Enumerable.Range(0, itemCount).ToArray(), new Random(seed));
         for (int i = 0; i < itemCount * 3; i++)
             player.Next();
 
-        int max = 0;
+        var states = new List<int[]>();
         int step = Math.Max(1, itemCount / Samples);
         for (int i = 0; i < itemCount; i++)
         {
             player.Next();
             if (i % step == 0)
-                max = Math.Max(max, StateCodec.Encode(player.SaveState()).Length);
+                states.Add(player.SaveState());
         }
-        return max;
+        return states;
     }
 }

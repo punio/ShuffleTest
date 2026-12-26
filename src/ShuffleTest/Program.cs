@@ -1,11 +1,14 @@
 using System.Text;
 using ShuffleTest;
+using ShuffleTest.Library;
 
 const int ItemCount = 100;   // 渡す数列は 0～99
 const int Draws = 100_000;   // 1 試行で「次の数値を取得」する回数
 const int Trials = 10;       // 乱数シードを変えて繰り返す回数
 const int BaseSeed = 12345;
 const int ResumeInterval = 30;  // 中断・再開の実験で、何回ごとに中断するか
+const int EditInterval = 150;   // 曲の増減の実験で、何回ごとに中断して曲を入れ替えるか
+const int EditSongs = 5;        // 1 回の入れ替えで削除・追加する曲数
 int[] stateSizeItemCounts = [100, 1_000, 10_000]; // 保存サイズを測る曲数
 const int ImageDraws = 30_000; // 画像に描く取得回数。画像の横幅は ImageDraws / ItemCount px
 
@@ -67,6 +70,10 @@ PrintTable(
         $"{r.Performance.Retained:N0} B",
     }));
 
+var sampledStates = Candidates.All.ToDictionary(
+    c => c.Name,
+    c => stateSizeItemCounts.Select(n => ResumeMeter.SampleStates(c, n, BaseSeed)).ToArray());
+
 Console.WriteLine();
 Console.WriteLine($"■ 中断・再開（{ResumeInterval} 回ごとに保存して再開）  保存サイズは最大値");
 PrintTable(
@@ -85,9 +92,36 @@ PrintTable(
             r.Name,
             $"{r.Scores.Average(s => s.Score):F2}",
             $"{resumed:F2}",
-            .. stateSizeItemCounts.Select(n => $"{ResumeMeter.MaxStateSize(candidate, n, BaseSeed):N0} B"),
+            .. sampledStates[r.Name].Select(states => $"{states.Max(s => StateCodec.Encode(s).Length):N0} B"),
         ];
     }));
+
+Console.WriteLine();
+Console.WriteLine($"■ 中断中の曲の増減（{EditInterval} 回ごとに {EditSongs} 曲を入れ替え）  保存サイズは ID を 16 バイトとした最大値");
+PrintTable(
+    ["名前", "増減なし", "対応版", "履歴を破棄", "新曲の初回(平均)", "新曲の初回(最長)", .. stateSizeItemCounts.Select(n => $"{n:N0}曲")],
+    LibraryCandidate.All
+        .Select(candidate =>
+        {
+            LibraryResult[] Run(bool keepState) => [.. Enumerable.Range(0, Trials).Select(trial =>
+                LibraryMeter.Run(candidate, ItemCount, Draws, EditInterval, EditSongs, BaseSeed + trial, keepState))];
+            return (Candidate: candidate, Kept: Run(true), Discarded: Run(false));
+        })
+        .OrderByDescending(r => r.Kept.Average(k => k.Score.Score))
+        .Select(r => (string[])
+        [
+            r.Candidate.Base.Name,
+            $"{rows.Single(row => row.Name == r.Candidate.Base.Name).Scores.Average(s => s.Score):F2}",
+            $"{r.Kept.Average(k => k.Score.Score):F2}",
+            $"{r.Discarded.Average(d => d.Score.Score):F2}",
+            $"{r.Kept.Average(k => k.AverageFirstWait):F0}回",
+            $"{r.Kept.Max(k => k.LongestFirstWait):N0}回",
+            .. stateSizeItemCounts.Zip(sampledStates[r.Candidate.Base.Name], (n, states) =>
+            {
+                Guid[] ids = [.. Enumerable.Range(0, n).Select(_ => Guid.NewGuid())];
+                return $"{states.Max(s => r.Candidate.ToLibraryState(s, ids).Encode().Length):N0} B";
+            }),
+        ]));
 
 string imageDirectory = Path.GetFullPath("images");
 Directory.CreateDirectory(imageDirectory);
