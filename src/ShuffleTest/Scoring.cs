@@ -14,6 +14,15 @@ public static class ScoringRules
     /// <summary>偏り：出現回数のばらつき（変動係数）1% につき 1 点。</summary>
     public const double BiasWeight = 100;
 
+    /// <summary>既視感：直近の並びと似た並びが過去にあった割合 1% につき 1 点。</summary>
+    public const double DejaVuWeight = 100;
+
+    /// <summary>既視感：過去の並びで、直近 3 個がこの個数の範囲に固まっていれば「似ている」とみなす（順不同）。</summary>
+    public const int DejaVuSpan = 5;
+
+    /// <summary>既視感：さかのぼる回数。10 周分（100 個なら 1,000 回）。</summary>
+    public static int DejaVuLookback(int itemCount) => itemCount * 10;
+
     /// <summary>"また？"と感じる間隔の上限。全体の 20%（100 個なら 20 回以内）。</summary>
     public static int NearWindow(int itemCount) => Math.Max(1, itemCount / 5);
 }
@@ -21,17 +30,19 @@ public static class ScoringRules
 /// <param name="ConsecutivePenalty">同じ数値が続いたことによる減点</param>
 /// <param name="NearPenalty">近い間隔で再登場したことによる減点</param>
 /// <param name="BiasPenalty">出現回数の偏りによる減点</param>
+/// <param name="DejaVuPenalty">似た並びが過去にあったことによる減点</param>
 /// <param name="LongestWait">参考：同じ数値が出なかった最長の回数</param>
 /// <param name="Predictability">参考：直前の数値から次を当てられる割合 (0～1)</param>
 public sealed record ScoreResult(
     double ConsecutivePenalty,
     double NearPenalty,
     double BiasPenalty,
+    double DejaVuPenalty,
     int LongestWait,
     double Predictability)
 {
     public double Score =>
-        Math.Max(0, ScoringRules.MaxScore - ConsecutivePenalty - NearPenalty - BiasPenalty);
+        Math.Max(0, ScoringRules.MaxScore - ConsecutivePenalty - NearPenalty - BiasPenalty - DejaVuPenalty);
 }
 
 public static class Scorer
@@ -82,6 +93,7 @@ public static class Scorer
             ScoringRules.ConsecutiveWeight * consecutive / pairs,
             ScoringRules.NearWeight * near / pairs,
             ScoringRules.BiasWeight * Bias(counts, outputs.Length),
+            ScoringRules.DejaVuWeight * DejaVu(outputs, itemCount),
             longestWait,
             MostCommonNextCount(transitions) / pairs);
     }
@@ -97,6 +109,64 @@ public static class Scorer
         double observed = variance / (mean * mean);
         double expectedNoise = (counts.Length - 1) / (double)total;
         return Math.Sqrt(Math.Max(0, observed - expectedNoise));
+    }
+
+    /// <summary>
+    /// 直近 3 個の組が、過去の狭い範囲に固まって出ていた割合。
+    /// 乱数でも偶然に一致する分は差し引き、「すべて一致」が 1 になるよう補正する。
+    /// </summary>
+    private static double DejaVu(ReadOnlySpan<int> outputs, int itemCount)
+    {
+        if (itemCount < 3 || outputs.Length < 3)
+            return 0;
+
+        int lookback = ScoringRules.DejaVuLookback(itemCount);
+        var previous = new int[outputs.Length]; // 同じ値が前回出た位置
+        var lastSeen = new int[itemCount];
+        Array.Fill(lastSeen, -1);
+
+        int hits = 0;
+        for (int i = 0; i < outputs.Length; i++)
+        {
+            int value = outputs[i];
+            previous[i] = lastSeen[value];
+            lastSeen[value] = i;
+            if (i >= 2 && AppearedBefore(outputs, previous, i, Math.Max(0, i - lookback)))
+                hits++;
+        }
+
+        // 3 個が範囲内に収まる位置の選び方 × 並び順 6 通り × さかのぼる回数 ÷ 3 個の組の総数
+        double span = ScoringRules.DejaVuSpan;
+        double expectedMatches = (span - 1) * (span - 2) / 2 * 6 * lookback
+            / ((double)itemCount * (itemCount - 1) * (itemCount - 2));
+        double chance = 1 - Math.Exp(-expectedMatches);
+        double rate = (double)hits / (outputs.Length - 2);
+        return Math.Max(0, (rate - chance) / (1 - chance));
+    }
+
+    private static bool AppearedBefore(ReadOnlySpan<int> outputs, int[] previous, int i, int oldest)
+    {
+        int a = outputs[i], b = outputs[i - 1], c = outputs[i - 2];
+        if (a == b || b == c || a == c)
+            return false; // 同じ数値を含む組は「連続」「近接」で減点済み
+
+        int newest = i - 3; // 直近 3 個自身とは重ねない
+        int reach = ScoringRules.DejaVuSpan - 1;
+        for (int p = previous[i]; p >= oldest; p = previous[p])
+        {
+            if (p > newest)
+                continue;
+
+            // p を含む DejaVuSpan 個の範囲を 1 つずつずらし、b と c が両方あるか調べる
+            for (int start = Math.Max(oldest, p - reach); start <= p; start++)
+            {
+                int length = Math.Min(newest, start + reach) - start + 1;
+                var range = outputs.Slice(start, length);
+                if (range.Contains(b) && range.Contains(c))
+                    return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>「直前がこの値なら次はこれ」と、最も多い組み合わせを答え続けたときの正解数。</summary>
