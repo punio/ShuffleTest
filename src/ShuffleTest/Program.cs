@@ -36,7 +36,7 @@ rows = [.. rows.OrderByDescending(r => r.Scores.Average(s => s.Score))];
 Console.WriteLine();
 Console.WriteLine("■ 採点（全試行の平均）  最長待ち・予測可能は参考値で、点数には含まない");
 PrintTable(
-    ["名前", "得点", "最低", "最高", "連続", "近接", "偏り", "既視感", "最長待ち", "予測可能"],
+    ["名前", "得点", "最低", "最高", "連続", "近接", "偏り", "既視感", "放置", "最長待ち", "予測可能"],
     rows.Select(r => new[]
     {
         r.Name,
@@ -47,6 +47,7 @@ PrintTable(
         $"-{r.Scores.Average(s => s.NearPenalty):F2}",
         $"-{r.Scores.Average(s => s.BiasPenalty):F2}",
         $"-{r.Scores.Average(s => s.DejaVuPenalty):F2}",
+        $"-{r.Scores.Average(s => s.NeglectPenalty):F2}",
         $"{r.Scores.Max(s => s.LongestWait):N0}回",
         $"{r.Scores.Average(s => s.Predictability):P1}",
     }));

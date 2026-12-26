@@ -14,6 +14,12 @@ public static class ScoringRules
     /// <summary>偏り：出現回数のばらつき（変動係数）1% につき 1 点。</summary>
     public const double BiasWeight = 100;
 
+    /// <summary>放置：長く出てこない状態の数値が、平均して全体の 1% あるごとに 1 点。</summary>
+    public const double NeglectWeight = 100;
+
+    /// <summary>放置とみなす回数。これを超えて出てこないと減点。個数の 3 倍（100 個なら 300 回）。</summary>
+    public static int NeglectThreshold(int itemCount) => itemCount * 3;
+
     /// <summary>既視感：直近の並びと似た並びが過去にあった割合 1% につき 1 点。</summary>
     public const double DejaVuWeight = 100;
 
@@ -31,6 +37,7 @@ public static class ScoringRules
 /// <param name="NearPenalty">近い間隔で再登場したことによる減点</param>
 /// <param name="BiasPenalty">出現回数の偏りによる減点</param>
 /// <param name="DejaVuPenalty">似た並びが過去にあったことによる減点</param>
+/// <param name="NeglectPenalty">長く出てこない数値があることによる減点</param>
 /// <param name="LongestWait">参考：同じ数値が出なかった最長の回数</param>
 /// <param name="Predictability">参考：直前の数値から次を当てられる割合 (0～1)</param>
 public sealed record ScoreResult(
@@ -38,11 +45,13 @@ public sealed record ScoreResult(
     double NearPenalty,
     double BiasPenalty,
     double DejaVuPenalty,
+    double NeglectPenalty,
     int LongestWait,
     double Predictability)
 {
     public double Score =>
-        Math.Max(0, ScoringRules.MaxScore - ConsecutivePenalty - NearPenalty - BiasPenalty - DejaVuPenalty);
+        Math.Max(0, ScoringRules.MaxScore
+            - ConsecutivePenalty - NearPenalty - BiasPenalty - DejaVuPenalty - NeglectPenalty);
 }
 
 public static class Scorer
@@ -62,6 +71,8 @@ public static class Scorer
         int consecutive = 0;
         double near = 0;
         int longestWait = 0;
+        int neglectThreshold = ScoringRules.NeglectThreshold(itemCount);
+        long neglected = 0; // 放置とみなす回数を超えた分の合計
 
         for (int i = 0; i < outputs.Length; i++)
         {
@@ -78,7 +89,7 @@ public static class Scorer
                     near += (double)(window + 1 - gap) / window; // 近いほど重い（間隔 2 でほぼ 1、上限で 1/window）
             }
 
-            longestWait = Math.Max(longestWait, gap - 1);
+            AddWait(gap - 1);
             lastSeen[value] = i;
             counts[value]++;
             if (i > 0)
@@ -86,7 +97,7 @@ public static class Scorer
         }
 
         foreach (int last in lastSeen)
-            longestWait = Math.Max(longestWait, outputs.Length - 1 - last);
+            AddWait(outputs.Length - 1 - last); // 最後まで出てこないままの分
 
         double pairs = outputs.Length - 1;
         return new ScoreResult(
@@ -94,8 +105,15 @@ public static class Scorer
             ScoringRules.NearWeight * near / pairs,
             ScoringRules.BiasWeight * Bias(counts, outputs.Length),
             ScoringRules.DejaVuWeight * DejaVu(outputs, itemCount),
+            ScoringRules.NeglectWeight * neglected / ((double)outputs.Length * itemCount),
             longestWait,
             MostCommonNextCount(transitions) / pairs);
+
+        void AddWait(int wait)
+        {
+            longestWait = Math.Max(longestWait, wait);
+            neglected += Math.Max(0, wait - neglectThreshold);
+        }
     }
 
     /// <summary>
