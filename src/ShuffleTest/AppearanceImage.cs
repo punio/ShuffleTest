@@ -5,33 +5,37 @@ using System.Text;
 namespace ShuffleTest;
 
 /// <summary>
-/// 出現の様子を描いた画像。取得を個数ごとに区切ったものを 1 周とする。
-/// 縦：数値（上が 0）。横：何周目か（左が 1 周目）。色：その周の何番目に出たか。
+/// 出現の様子を描いた画像。1 出現 = 1px。
+/// 縦：数値（上が 0）。横：その数値の何回目の出現か（左が 1 回目）。色：前回の出現から何回ぶりか。
 /// </summary>
 public static class AppearanceImage
 {
-    private const double FirstHue = 30;
-    private const double LastHue = 300;
+    private const double ShortestHue = 30;
+    private const double LongestHue = 300;
 
-    /// <summary>PNG で保存する。横幅は周の数。同じ周で複数回出た数値は最初の 1 回を描き、出なかった数値は黒のまま残す。</summary>
+    /// <summary>PNG で保存する。横幅は想定出現回数（取得回数 ÷ 個数）で、超えた分は描かない。</summary>
     public static void Save(string path, ReadOnlySpan<int> outputs, int itemCount)
     {
-        int width = (outputs.Length + itemCount - 1) / itemCount;
+        int width = Math.Max(1, outputs.Length / itemCount);
+        int longestGap = itemCount * 2; // 平均の間隔（= 個数）が色の中央に来るようにする。これ以上は同じ色
         var pixels = new byte[width * itemCount * 3]; // RGB、背景は黒
-        var lastCycle = new int[itemCount]; // その数値を最後に描いた周
-        Array.Fill(lastCycle, -1);
+        var counts = new int[itemCount];
+        var lastSeen = new int[itemCount];
 
         for (int i = 0; i < outputs.Length; i++)
         {
             int y = outputs[i];
-            var (cycle, order) = Math.DivRem(i, itemCount);
-            if (lastCycle[y] == cycle)
+            int x = counts[y]++;
+            int gap = i - lastSeen[y];
+            lastSeen[y] = i;
+            if (x >= width)
                 continue;
-            lastCycle[y] = cycle;
 
-            double progress = itemCount == 1 ? 0 : (double)order / (itemCount - 1);
-            var (r, g, b) = HueToRgb(FirstHue + (LastHue - FirstHue) * progress);
-            int offset = (y * width + cycle) * 3;
+            double position = Math.Min(1, (gap - 1) / (longestGap - 1.0));
+            var (r, g, b) = x == 0
+                ? ((byte)128, (byte)128, (byte)128) // 初回は前回がないので灰色
+                : HueToRgb(ShortestHue + (LongestHue - ShortestHue) * position);
+            int offset = (y * width + x) * 3;
             pixels[offset] = r;
             pixels[offset + 1] = g;
             pixels[offset + 2] = b;

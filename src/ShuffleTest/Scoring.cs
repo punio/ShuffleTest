@@ -20,7 +20,7 @@ public static class ScoringRules
     /// <summary>既視感：過去の並びで、直近 3 個がこの個数の範囲に固まっていれば「似ている」とみなす（順不同）。</summary>
     public const int DejaVuSpan = 5;
 
-    /// <summary>既視感：さかのぼる回数。10 周分（100 個なら 1,000 回）。</summary>
+    /// <summary>既視感：さかのぼる回数。個数の 10 倍（100 個なら 1,000 回）。</summary>
     public static int DejaVuLookback(int itemCount) => itemCount * 10;
 
     /// <summary>"また？"と感じる間隔の上限。全体の 20%（100 個なら 20 回以内）。</summary>
