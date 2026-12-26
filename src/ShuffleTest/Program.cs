@@ -5,6 +5,8 @@ const int ItemCount = 100;   // 渡す数列は 0～99
 const int Draws = 100_000;   // 1 試行で「次の数値を取得」する回数
 const int Trials = 10;       // 乱数シードを変えて繰り返す回数
 const int BaseSeed = 12345;
+const int ResumeInterval = 30;  // 中断・再開の実験で、何回ごとに中断するか
+int[] stateSizeItemCounts = [100, 1_000, 10_000]; // 保存サイズを測る曲数
 const int ImageDraws = 30_000; // 画像に描く取得回数。画像の横幅は ImageDraws / ItemCount px
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -63,6 +65,28 @@ PrintTable(
         $"{r.Performance.AllocatedPerNext:F2} B",
         $"{r.Performance.CreateAllocated:N0} B",
         $"{r.Performance.Retained:N0} B",
+    }));
+
+Console.WriteLine();
+Console.WriteLine($"■ 中断・再開（{ResumeInterval} 回ごとに保存して再開）  保存サイズは最大値");
+PrintTable(
+    ["名前", "中断なし", "中断あり", .. stateSizeItemCounts.Select(n => $"{n:N0}曲")],
+    rows.Select(r =>
+    {
+        var candidate = Candidates.All.Single(c => c.Name == r.Name);
+        var outputs = new int[Draws];
+        double resumed = Enumerable.Range(0, Trials).Average(trial =>
+        {
+            ResumeMeter.Fill(outputs, candidate, items, BaseSeed + trial, ResumeInterval);
+            return Scorer.Evaluate(outputs, ItemCount).Score;
+        });
+        return (string[])
+        [
+            r.Name,
+            $"{r.Scores.Average(s => s.Score):F2}",
+            $"{resumed:F2}",
+            .. stateSizeItemCounts.Select(n => $"{ResumeMeter.MaxStateSize(candidate, n, BaseSeed):N0} B"),
+        ];
     }));
 
 string imageDirectory = Path.GetFullPath("images");

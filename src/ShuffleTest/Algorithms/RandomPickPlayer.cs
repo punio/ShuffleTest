@@ -4,4 +4,7 @@ namespace ShuffleTest.Algorithms;
 public sealed class RandomPickPlayer(IReadOnlyList<int> items, Random random) : IShufflePlayer
 {
     public int Next() => items[random.Next(items.Count)];
+
+    /// <summary>履歴を見ないので、保存するものはない。</summary>
+    public int[] SaveState() => [];
 }

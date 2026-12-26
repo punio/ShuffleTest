@@ -3,29 +3,36 @@ namespace ShuffleTest.Algorithms;
 /// <summary>直近に返した excludeCount 個を除いた残りから、ランダムに 1 つ選ぶ。</summary>
 public sealed class ExcludeRecentPlayer : IShufflePlayer
 {
-    // 前半が選べる候補、後半が直近に返した分。
+    // _items での位置。前半が選べる候補、後半が直近に返した分。
     // 候補から選んだものと、直近のうち最も古いものを入れ替えることで、引き直しなしに 1 回で選ぶ。
     private readonly int[] _pool;
+    private readonly IReadOnlyList<int> _items;
     private readonly int _excludeCount;
     private readonly Random _random;
     private int _recentCount;
     private int _oldest; // 直近の中で最も古いものの位置（末尾から数える）
 
-    public ExcludeRecentPlayer(IReadOnlyList<int> items, Random random, int excludeCount)
+    public ExcludeRecentPlayer(IReadOnlyList<int> items, Random random, int excludeCount, int[]? state = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(excludeCount);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(excludeCount, items.Count);
-        _pool = [.. items];
+        int[] recent = state ?? [];
+        if (recent.Length > excludeCount)
+            throw new InvalidDataException("保存データの履歴が、除外する個数より多くなっています。");
+
+        _items = items;
         _random = random;
         _excludeCount = excludeCount;
+        _pool = StateCodec.ArrangeAtEnd([.. recent.Reverse()], items.Count); // 最も古いものが末尾
+        _recentCount = recent.Length;
     }
 
     public int Next()
     {
         int picked = _random.Next(_pool.Length - _recentCount);
-        int value = _pool[picked];
+        int index = _pool[picked];
         if (_excludeCount == 0)
-            return value;
+            return _items[index];
 
         int slot;
         if (_recentCount < _excludeCount)
@@ -41,7 +48,16 @@ public sealed class ExcludeRecentPlayer : IShufflePlayer
         }
 
         _pool[picked] = _pool[slot];
-        _pool[slot] = value;
-        return value;
+        _pool[slot] = index;
+        return _items[index];
+    }
+
+    /// <summary>直近に返した曲を、古い順に保存する。</summary>
+    public int[] SaveState()
+    {
+        var recent = new int[_recentCount];
+        for (int i = 0; i < recent.Length; i++)
+            recent[i] = _pool[_pool.Length - 1 - (_oldest + i) % _recentCount];
+        return recent;
     }
 }
