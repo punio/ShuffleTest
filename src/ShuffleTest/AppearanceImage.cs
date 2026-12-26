@@ -5,31 +5,33 @@ using System.Text;
 namespace ShuffleTest;
 
 /// <summary>
-/// 出現の様子を描いた画像。1 出現 = 1px。
-/// 縦：数値（上が 0）。横：その数値の何回目の出現か（左が 1 回目）。色：全体の何回目の取得か。
+/// 出現の様子を描いた画像。取得を個数ごとに区切ったものを 1 周とする。
+/// 縦：数値（上が 0）。横：何周目か（左が 1 周目）。色：その周の何番目に出たか。
 /// </summary>
 public static class AppearanceImage
 {
     private const double FirstHue = 30;
     private const double LastHue = 300;
 
-    /// <summary>PNG で保存する。横幅は想定出現回数（取得回数 ÷ 個数）で、超えた分は描かない。</summary>
+    /// <summary>PNG で保存する。横幅は周の数。同じ周で複数回出た数値は最初の 1 回を描き、出なかった数値は黒のまま残す。</summary>
     public static void Save(string path, ReadOnlySpan<int> outputs, int itemCount)
     {
-        int width = Math.Max(1, outputs.Length / itemCount);
+        int width = (outputs.Length + itemCount - 1) / itemCount;
         var pixels = new byte[width * itemCount * 3]; // RGB、背景は黒
-        var counts = new int[itemCount];
+        var lastCycle = new int[itemCount]; // その数値を最後に描いた周
+        Array.Fill(lastCycle, -1);
 
         for (int i = 0; i < outputs.Length; i++)
         {
             int y = outputs[i];
-            int x = counts[y]++;
-            if (x >= width)
+            var (cycle, order) = Math.DivRem(i, itemCount);
+            if (lastCycle[y] == cycle)
                 continue;
+            lastCycle[y] = cycle;
 
-            double progress = outputs.Length == 1 ? 0 : (double)i / (outputs.Length - 1);
+            double progress = itemCount == 1 ? 0 : (double)order / (itemCount - 1);
             var (r, g, b) = HueToRgb(FirstHue + (LastHue - FirstHue) * progress);
-            int offset = (y * width + x) * 3;
+            int offset = (y * width + cycle) * 3;
             pixels[offset] = r;
             pixels[offset + 1] = g;
             pixels[offset + 2] = b;
