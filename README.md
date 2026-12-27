@@ -29,6 +29,12 @@ dotnet run -c Release --project src/ShuffleTest -- published
 dotnet run -c Release --project src/ShuffleTest -- library
 ```
 
+再起動とシード（再起動のたびに同じシードになる環境の影響）：
+
+```bash
+dotnet run -c Release --project src/ShuffleTest -- seed
+```
+
 保存サイズ（曲の ID は既定で GUID の 16 バイト。`size 8` のように変更できます）：
 
 ```bash

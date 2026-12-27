@@ -3,6 +3,7 @@ using ShuffleTest;
 using ShuffleTest.Artist;
 using ShuffleTest.Library;
 using ShuffleTest.Published;
+using ShuffleTest.Seed;
 
 const int ItemCount = 100;   // 渡す数列は 0～99
 const int Draws = 100_000;   // 1 試行で「次の数値を取得」する回数
@@ -31,6 +32,12 @@ if (args is ["published"])
 if (args is ["library"])
 {
     LibraryExperiment.Run();
+    return;
+}
+
+if (args is ["seed"])
+{
+    SeedExperiment.Run();
     return;
 }
 

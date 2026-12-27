@@ -15,6 +15,10 @@
       "commandName": "Project",
       "commandLineArgs": "library"
     },
+    "再起動とシード": {
+      "commandName": "Project",
+      "commandLineArgs": "seed"
+    },
     "保存サイズ": {
       "commandName": "Project",
       "commandLineArgs": "size"
