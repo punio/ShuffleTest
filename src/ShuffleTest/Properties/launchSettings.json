@@ -6,6 +6,10 @@
     "アーティスト実験": {
       "commandName": "Project",
       "commandLineArgs": "artist"
+    },
+    "公開アルゴリズムの実験": {
+      "commandName": "Project",
+      "commandLineArgs": "published"
     }
   }
 }

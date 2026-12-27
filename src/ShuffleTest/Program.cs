@@ -2,6 +2,7 @@ using System.Text;
 using ShuffleTest;
 using ShuffleTest.Artist;
 using ShuffleTest.Library;
+using ShuffleTest.Published;
 
 const int ItemCount = 100;   // 渡す数列は 0～99
 const int Draws = 100_000;   // 1 試行で「次の数値を取得」する回数
@@ -18,6 +19,12 @@ Console.OutputEncoding = Encoding.UTF8;
 if (args is ["artist"])
 {
     ArtistExperiment.Run();
+    return;
+}
+
+if (args is ["published"])
+{
+    PublishedExperiment.Run();
     return;
 }
 
