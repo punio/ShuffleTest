@@ -9,6 +9,7 @@
 | [03 公開アルゴリズムの調査](03-published-algorithms.md) | ネット上で公開されている方式と出典 | - | - |
 | [04 公開アルゴリズムの実験](04-published-experiment.md) | Fewer Repeats 風と Miller Shuffle を、基本の実験と同じ条件で比べる | `dotnet run -c Release --project src/ShuffleTest -- published` | [results/published.txt](results/published.txt) |
 | [05 GUID での保存サイズ](05-save-size.md) | 曲を GUID で保存する場合のサイズを、全方式で比べる | `dotnet run -c Release --project src/ShuffleTest -- size` | [results/size.txt](results/size.txt) |
+| [06 GUID での保存・再開（全方式）](06-guid-resume.md) | 中断中の曲の増減への対応を、残りの 4 方式にも広げる | `dotnet run -c Release --project src/ShuffleTest -- library` | [results/library.txt](results/library.txt) |
 
 - 乱数のシードは固定なので、得点は再実行しても同じになります。処理時間は環境によって変わります。
 - 控えの処理時間は、クラウド上の Linux コンテナー（.NET 11.0.1）で測ったものです。

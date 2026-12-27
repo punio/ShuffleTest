@@ -4,7 +4,7 @@ namespace ShuffleTest.Published;
 public static class PublishedExperiment
 {
     /// <summary>Fewer Repeats 風：並べ替えの候補を作る数。</summary>
-    private const int CandidateCount = 10;
+    internal const int CandidateCount = 10;
 
     private const int ItemCount = 100;
     private const int Draws = 100_000;

@@ -1,5 +1,4 @@
 using ShuffleTest.Artist;
-using ShuffleTest.Published;
 
 namespace ShuffleTest.Library;
 
@@ -15,7 +14,7 @@ public static class SaveSizeExperiment
     /// <param name="Name">表示する名前</param>
     /// <param name="Create">曲数を受け取り、方式を作る</param>
     /// <param name="Convert">方式の状態と曲リストから、ID を使った保存データを作る</param>
-    /// <param name="SupportsEdit">中断中の曲の増減に対応できるだけの情報を保存しているか（再開処理が実装済みかどうかではない）</param>
+    /// <param name="SupportsEdit">中断中の曲の増減に対応できるだけの情報を保存しているか</param>
     private sealed record Target(
         string Name,
         Func<int, Candidate> Create,
@@ -26,29 +25,18 @@ public static class SaveSizeExperiment
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(idBytes, 1);
 
-        var fisherYates = LibraryCandidate.All.Single(c => c.Base == Candidates.FisherYates);
-        var waitWeighted = LibraryCandidate.All.Single(c => c.Base == Candidates.WaitWeighted);
-        Candidate miller = new("", (items, random, state) => new MillerShufflePlayer(items, random, state));
-
         List<Target> targets =
         [
             .. LibraryCandidate.All.Select(c => new Target(c.Base.Name, _ => c.Base, c.ToLibraryState)),
-            // 残りの曲を保存するのは Fisher-Yates と同じ
-            new("アーティスト分散",
-                n => new("", (items, random, state) => new ArtistSpreadPlayer(items, Artists(n), random, state)),
-                fisherYates.ToLibraryState),
-            // 曲ごとの待った回数を保存するのは「待つほど優先」と同じ
-            new("待つほど優先＋アーティスト",
-                n => new("", (items, random, state) => new ArtistWaitWeightedPlayer(
-                    items, Artists(n), random, Candidates.WaitWeightedExcludeCount(n), ArtistCandidates.ArtistPower, state)),
-                waitWeighted.ToLibraryState),
-            // 状態 = [次が何番目か, 並び全体]
-            new("Fewer Repeats 風",
-                _ => new("", (items, random, state) => new FreshestShufflePlayer(items, random, 1, state)),
-                (state, songs) => new([.. state.Skip(1).Select(i => songs[i])], [.. state.Take(1)])),
-            new("Miller Shuffle（番号のみ）", _ => miller, (state, _) => new([], state), SupportsEdit: false),
+            ForArtist(ExtraLibraryCandidates.ArtistSpread),
+            ForArtist(ExtraLibraryCandidates.ArtistWaitWeighted),
+            new(ExtraLibraryCandidates.FewerRepeats.Base.Name,
+                _ => ExtraLibraryCandidates.FewerRepeats.Base, ExtraLibraryCandidates.FewerRepeats.ToLibraryState),
+            new("Miller Shuffle（番号のみ）",
+                _ => ExtraLibraryCandidates.Miller.Base, (state, _) => new([], state), SupportsEdit: false),
             // 曲が増減すると番号だけでは元の並びを復元できないので、曲リストも保存する
-            new("Miller Shuffle（曲リスト付き）", _ => miller, (state, songs) => new([.. songs], state)),
+            new("Miller Shuffle（曲リスト付き）",
+                _ => ExtraLibraryCandidates.Miller.Base, ExtraLibraryCandidates.Miller.ToLibraryState),
         ];
 
         Console.WriteLine($"保存サイズ：曲の ID を {idBytes} バイトとして計算{(idBytes == 16 ? "（GUID）" : "")}。中断する時点で変わる場合は最大値");
@@ -77,6 +65,16 @@ public static class SaveSizeExperiment
         return state.Ids.Length == 0 ? values : 4 + state.Ids.Length * idBytes + values;
     }
 
-    /// <summary>10 曲ずつ同じアーティストにする。保存サイズはアーティストの構成によらない。</summary>
-    private static int[] Artists(int itemCount) => [.. Enumerable.Range(0, itemCount).Select(i => i / 10)];
+    /// <summary>アーティストを考慮する方式。10 曲ずつ同じアーティストにする（保存サイズはアーティストの構成によらない）。</summary>
+    private static Target ForArtist(Func<ArtistCatalog, LibraryCandidate> create)
+    {
+        var sample = create(new ArtistCatalog());
+        return new(sample.Base.Name, itemCount =>
+        {
+            var catalog = new ArtistCatalog();
+            for (int i = 0; i < itemCount; i++)
+                catalog.Add(Guid.NewGuid(), i / 10);
+            return create(catalog).Base;
+        }, sample.ToLibraryState);
+    }
 }

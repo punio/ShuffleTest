@@ -23,6 +23,12 @@ dotnet run -c Release --project src/ShuffleTest -- artist
 dotnet run -c Release --project src/ShuffleTest -- published
 ```
 
+曲の増減（GUID での保存・再開、全方式）：
+
+```bash
+dotnet run -c Release --project src/ShuffleTest -- library
+```
+
 保存サイズ（曲の ID は既定で GUID の 16 バイト。`size 8` のように変更できます）：
 
 ```bash

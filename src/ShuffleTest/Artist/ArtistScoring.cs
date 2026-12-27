@@ -36,13 +36,26 @@ public static class ArtistScorer
     /// <param name="artists">曲の番号ごとの、アーティストの番号</param>
     public static ArtistScoreResult Evaluate(ReadOnlySpan<int> outputs, IReadOnlyList<int> artists)
     {
-        var song = Scorer.Evaluate(outputs, artists.Count);
+        var periods = new SongPeriod[artists.Count];
+        Array.Fill(periods, new SongPeriod(0, outputs.Length));
+        return Evaluate(outputs, artists, artists.Count, periods);
+    }
+
+    /// <summary>途中で曲が入れ替わる場合の採点。アーティストごとの曲数は常に一定であること。</summary>
+    /// <param name="outputs">返ってきた曲の番号の列</param>
+    /// <param name="artists">曲の番号ごとの、アーティストの番号。先頭の itemCount 曲が最初の曲リスト</param>
+    /// <param name="itemCount">同時に含まれる曲数</param>
+    /// <param name="periods">曲ごとの、数列に含まれていた期間</param>
+    public static ArtistScoreResult Evaluate(
+        ReadOnlySpan<int> outputs, IReadOnlyList<int> artists, int itemCount, IReadOnlyList<SongPeriod> periods)
+    {
+        var song = Scorer.Evaluate(outputs, itemCount, periods);
 
         int artistCount = artists.Max() + 1;
         var songCounts = new int[artistCount];
-        foreach (int artist in artists)
+        foreach (int artist in artists.Take(itemCount))
             songCounts[artist]++;
-        int[] windows = [.. songCounts.Select(n => ArtistScoringRules.NearWindow(artists.Count, Math.Max(1, n)))];
+        int[] windows = [.. songCounts.Select(n => ArtistScoringRules.NearWindow(itemCount, Math.Max(1, n)))];
 
         var lastSeen = new int[artistCount];
         Array.Fill(lastSeen, -1);
@@ -62,7 +75,7 @@ public static class ArtistScorer
 
             if (last >= 0)
             {
-                double relativeGap = (double)gap * songCounts[artist] / artists.Count;
+                double relativeGap = (double)gap * songCounts[artist] / itemCount;
                 gapSum += relativeGap;
                 gapSquaredSum += relativeGap * relativeGap;
                 gapCount++;

@@ -11,6 +11,10 @@
       "commandName": "Project",
       "commandLineArgs": "published"
     },
+    "曲の増減（全方式）": {
+      "commandName": "Project",
+      "commandLineArgs": "library"
+    },
     "保存サイズ": {
       "commandName": "Project",
       "commandLineArgs": "size"

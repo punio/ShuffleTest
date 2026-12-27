@@ -4,7 +4,7 @@ namespace ShuffleTest.Artist;
 public static class ArtistExperiment
 {
     /// <summary>アーティストごとの曲数。合計 100 曲。</summary>
-    private static readonly int[] SongsPerArtist = [20, 15, 10, 10, 8, 7, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1];
+    internal static readonly int[] SongsPerArtist = [20, 15, 10, 10, 8, 7, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1];
 
     private const int Draws = 100_000;
     private const int Trials = 10;

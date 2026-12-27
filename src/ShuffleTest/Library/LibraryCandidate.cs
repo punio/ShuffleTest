@@ -22,7 +22,7 @@ public sealed record LibraryCandidate(
 
     // Fisher-Yates：残りの曲だけでは「再生済み」と「新しく追加された曲」を区別できないので、再生済みの曲も保存する。
     // Ids = 再生済みの曲、残りの曲（再生順）。Values = [再生済みの曲数]
-    private static LibraryState SaveFisherYates(int[] remaining, IReadOnlyList<Guid> songs)
+    internal static LibraryState SaveFisherYates(int[] remaining, IReadOnlyList<Guid> songs)
     {
         var isRemaining = remaining.ToHashSet();
         Guid[] played = [.. songs.Where((_, i) => !isRemaining.Contains(i))];
@@ -56,18 +56,18 @@ public sealed record LibraryCandidate(
 
     // 待つほど優先：Ids = すべての曲、Values = 曲ごとの待った回数。
     // 追加された曲は、最初から再生するときと同じく、平均的な間隔（= 曲数）だけ待っていたことにする
-    private static LibraryState SaveWaitWeighted(int[] waits, IReadOnlyList<Guid> songs) => new([.. songs], waits);
+    internal static LibraryState SaveWaitWeighted(int[] waits, IReadOnlyList<Guid> songs) => new([.. songs], waits);
 
-    private static int[] RestoreWaitWeighted(LibraryState state, IReadOnlyList<Guid> songs, Random random)
+    internal static int[] RestoreWaitWeighted(LibraryState state, IReadOnlyList<Guid> songs, Random random)
     {
         var waits = state.Ids.Zip(state.Values).ToDictionary(x => x.First, x => x.Second);
         return [.. songs.Select(id => waits.GetValueOrDefault(id, songs.Count))];
     }
 
-    private static Dictionary<Guid, int> Positions(IReadOnlyList<Guid> songs) =>
+    internal static Dictionary<Guid, int> Positions(IReadOnlyList<Guid> songs) =>
         songs.Index().ToDictionary(x => x.Item, x => x.Index);
 
     /// <summary>削除された曲を除き、残っている曲の位置を元の順で返す。</summary>
-    private static IEnumerable<int> Existing(IEnumerable<Guid> ids, Dictionary<Guid, int> positions) =>
+    internal static IEnumerable<int> Existing(IEnumerable<Guid> ids, Dictionary<Guid, int> positions) =>
         ids.Where(positions.ContainsKey).Select(id => positions[id]);
 }

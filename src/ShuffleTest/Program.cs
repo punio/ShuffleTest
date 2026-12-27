@@ -28,6 +28,12 @@ if (args is ["published"])
     return;
 }
 
+if (args is ["library"])
+{
+    LibraryExperiment.Run();
+    return;
+}
+
 if (args is ["size", ..])
 {
     // 「size 8」のように、ID のバイト数を指定できる
