@@ -8,7 +8,9 @@
 | [02 アーティスト実験](02-artist.md) | 同じアーティストの連続を避ける | `dotnet run -c Release --project src/ShuffleTest -- artist` | [results/artist.txt](results/artist.txt) |
 | [03 公開アルゴリズムの調査](03-published-algorithms.md) | ネット上で公開されている方式と出典 | - | - |
 | [04 公開アルゴリズムの実験](04-published-experiment.md) | Fewer Repeats 風と Miller Shuffle を、基本の実験と同じ条件で比べる | `dotnet run -c Release --project src/ShuffleTest -- published` | [results/published.txt](results/published.txt) |
+| [05 GUID での保存サイズ](05-save-size.md) | 曲を GUID で保存する場合のサイズを、全方式で比べる | `dotnet run -c Release --project src/ShuffleTest -- size` | [results/size.txt](results/size.txt) |
 
 - 乱数のシードは固定なので、得点は再実行しても同じになります。処理時間は環境によって変わります。
 - 控えの処理時間は、クラウド上の Linux コンテナー（.NET 11.0.1）で測ったものです。
+- 保存サイズは、01（増減対応版を除く）・02・04 では曲を「位置」（1～4 バイト）で表した値。GUID で保存する場合は 05 を見ること。
 - パラメーターの値と決めた理由は [PARAMETERS.md](../PARAMETERS.md) にあります。

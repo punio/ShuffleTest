@@ -67,6 +67,12 @@
 |---|---|---|---|
 | `CandidateCount` | 10 | Fewer Repeats 風：並べ替えの候補を作る数 | 仮の値。Spotify の実際の値は不明。増やすと得点は上がるが、伸びは鈍く、計算量は比例して増える |
 
+## 保存サイズ（`Library/SaveSizeExperiment.cs`）
+
+| パラメーター | 値 | 意味 | 備考 |
+|---|---|---|---|
+| `DefaultIdBytes` | 16 | 曲の ID 1 個のバイト数 | 最終的に GUID を使う想定。`size 8` のように実行時にも指定できる |
+
 ## 画像（`AppearanceImage.cs`）
 
 | パラメーター | 値 | 意味 | 備考 |

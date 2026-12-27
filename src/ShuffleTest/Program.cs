@@ -28,6 +28,13 @@ if (args is ["published"])
     return;
 }
 
+if (args is ["size", ..])
+{
+    // 「size 8」のように、ID のバイト数を指定できる
+    SaveSizeExperiment.Run(args.Length > 1 ? int.Parse(args[1]) : SaveSizeExperiment.DefaultIdBytes);
+    return;
+}
+
 IReadOnlyList<int> items = Array.AsReadOnly(Enumerable.Range(0, ItemCount).ToArray());
 
 Console.WriteLine($"数列 0～{ItemCount - 1} / 取得 {Draws:N0} 回 × {Trials} 試行 / 近接の範囲 {ScoringRules.NearWindow(ItemCount)} 回以内");

@@ -23,6 +23,12 @@ dotnet run -c Release --project src/ShuffleTest -- artist
 dotnet run -c Release --project src/ShuffleTest -- published
 ```
 
+保存サイズ（曲の ID は既定で GUID の 16 バイト。`size 8` のように変更できます）：
+
+```bash
+dotnet run -c Release --project src/ShuffleTest -- size
+```
+
 Visual Studio では、起動プロファイルで実験を選びます。経緯・結果・考察は [docs](docs/README.md) に記録しています。以下は基本の実験の説明で、ほかの実験については [docs](docs/README.md) の各記録を見てください。第三者のコードについては [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) に記載しています。
 
 ## 実験内容

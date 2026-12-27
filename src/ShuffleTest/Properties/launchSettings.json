@@ -10,6 +10,10 @@
     "公開アルゴリズムの実験": {
       "commandName": "Project",
       "commandLineArgs": "published"
+    },
+    "保存サイズ": {
+      "commandName": "Project",
+      "commandLineArgs": "size"
     }
   }
 }
