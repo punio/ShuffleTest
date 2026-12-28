@@ -1,5 +1,7 @@
 # ShuffleTest
 
+[ブログ](https://puni-o.hatenablog.com/entry/2026/12/28/133205)
+
 メディアプレイヤーなどのシャッフルアルゴリズムを比較する実験環境です。
 
 - .NET 11 / C# コンソールアプリ
