@@ -164,3 +164,7 @@ Visual Studio では、起動プロファイルで実験を選びます。経緯
 ## アルゴリズムの追加
 
 `Algorithms` フォルダに `IShufflePlayer` の実装を作り、`Candidates.All` に登録します。`SaveState` では、続きに必要な情報を 0 以上の整数の列で返し、コンストラクターで受け取って再開できるようにします。乱数は、再現性のため渡された `Random` を使います。
+
+## ライセンス
+
+[MIT License](LICENSE) です。ただし、`src/ShuffleTest/Published/MillerShuffle.cs` は第三者のコードを移植したもので、MIT の対象外です。元のライセンスに従ってください（[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)）。

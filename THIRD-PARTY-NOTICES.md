@@ -1,5 +1,7 @@
 # 第三者のコード
 
+次のコードは、このリポジトリの MIT License の対象外で、元のライセンスに従います。
+
 ## Miller Shuffle Algorithm
 
 - 対象：`src/ShuffleTest/Published/MillerShuffle.cs`（`MillerShuffleAlgo_e` を C から C# に移植したもの）
