@@ -11,7 +11,8 @@ public static class LibraryExperiment
     private const int EditInterval = 150;
     private const int EditSongs = 5;
 
-    private static readonly IReadOnlyList<Func<ArtistCatalog, LibraryCandidate>> AllCandidates =
+    /// <summary>すべての方式。曲のアーティストを受け取って作る。</summary>
+    internal static readonly IReadOnlyList<Func<ArtistCatalog, LibraryCandidate>> AllCandidates =
     [
         .. LibraryCandidate.All.Select(c => (Func<ArtistCatalog, LibraryCandidate>)(_ => c)),
         ExtraLibraryCandidates.ArtistSpread,

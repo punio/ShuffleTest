@@ -5,7 +5,9 @@ namespace ShuffleTest.Library;
 /// <param name="Score">採点結果</param>
 /// <param name="AverageFirstWait">追加された曲が初めて流れるまでの平均回数</param>
 /// <param name="LongestFirstWait">同じく最長の回数（流れる前に削除された曲や、最後まで流れなかった曲の待ちも含む）</param>
-public sealed record LibraryResult(ScoreResult Score, double AverageFirstWait, int LongestFirstWait);
+/// <param name="FirstWaits">追加された曲ごとの、初めて流れるまでの回数（1 なら追加後すぐ）</param>
+public sealed record LibraryResult(
+    ScoreResult Score, double AverageFirstWait, int LongestFirstWait, IReadOnlyList<int> FirstWaits);
 
 /// <param name="Library">曲についての結果</param>
 /// <param name="ArtistScore">アーティストについての減点も含めた採点結果</param>
@@ -93,7 +95,8 @@ public static class LibraryMeter
         var result = new LibraryResult(
             Scorer.Evaluate(outputs, itemCount, periods),
             firstWaits.Where(w => w.Played).Select(w => w.Wait).DefaultIfEmpty().Average(),
-            firstWaits.Select(w => w.Wait).DefaultIfEmpty().Max());
+            firstWaits.Select(w => w.Wait).DefaultIfEmpty().Max(),
+            [.. firstWaits.Select(w => w.Wait)]);
         return (result, outputs, periods);
 
         void AddSong(int start, int? artist)

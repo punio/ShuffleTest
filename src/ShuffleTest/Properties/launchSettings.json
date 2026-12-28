@@ -19,6 +19,10 @@
       "commandName": "Project",
       "commandLineArgs": "seed"
     },
+    "最終測定": {
+      "commandName": "Project",
+      "commandLineArgs": "final"
+    },
     "保存サイズ": {
       "commandName": "Project",
       "commandLineArgs": "size"

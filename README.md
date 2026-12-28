@@ -35,6 +35,12 @@ dotnet run -c Release --project src/ShuffleTest -- library
 dotnet run -c Release --project src/ShuffleTest -- seed
 ```
 
+最終測定（全方式をまとめて測る。ブログ用）：
+
+```bash
+dotnet run -c Release --project src/ShuffleTest -- final
+```
+
 保存サイズ（曲の ID は既定で GUID の 16 バイト。`size 8` のように変更できます）：
 
 ```bash

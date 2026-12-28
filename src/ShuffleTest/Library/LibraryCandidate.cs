@@ -58,10 +58,14 @@ public sealed record LibraryCandidate(
     // 追加された曲は、最初から再生するときと同じく、平均的な間隔（= 曲数）だけ待っていたことにする
     internal static LibraryState SaveWaitWeighted(int[] waits, IReadOnlyList<Guid> songs) => new([.. songs], waits);
 
-    internal static int[] RestoreWaitWeighted(LibraryState state, IReadOnlyList<Guid> songs, Random random)
+    internal static int[] RestoreWaitWeighted(LibraryState state, IReadOnlyList<Guid> songs, Random random) =>
+        RestoreWaitWeighted(state, songs, addedWait: songs.Count);
+
+    /// <param name="addedWait">追加された曲を、何回待っていたことにするか。大きいほど早く流れる</param>
+    internal static int[] RestoreWaitWeighted(LibraryState state, IReadOnlyList<Guid> songs, int addedWait)
     {
         var waits = state.Ids.Zip(state.Values).ToDictionary(x => x.First, x => x.Second);
-        return [.. songs.Select(id => waits.GetValueOrDefault(id, songs.Count))];
+        return [.. songs.Select(id => waits.GetValueOrDefault(id, addedWait))];
     }
 
     internal static Dictionary<Guid, int> Positions(IReadOnlyList<Guid> songs) =>

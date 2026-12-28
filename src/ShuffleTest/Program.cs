@@ -1,6 +1,7 @@
 using System.Text;
 using ShuffleTest;
 using ShuffleTest.Artist;
+using ShuffleTest.Final;
 using ShuffleTest.Library;
 using ShuffleTest.Published;
 using ShuffleTest.Seed;
@@ -38,6 +39,12 @@ if (args is ["library"])
 if (args is ["seed"])
 {
     SeedExperiment.Run();
+    return;
+}
+
+if (args is ["final"])
+{
+    FinalExperiment.Run();
     return;
 }
 
