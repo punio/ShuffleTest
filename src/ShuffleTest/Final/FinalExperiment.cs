@@ -41,7 +41,22 @@ public static class FinalExperiment
         Console.WriteLine("※ Debug ビルドです。処理時間は Release ビルドで比較してください。");
 #endif
 
+        Func<ArtistCatalog, LibraryCandidate>[] waitWeighted =
+        [
+            _ => LibraryCandidate.All.Single(c => c.Base == Candidates.WaitWeighted),
+            ExtraLibraryCandidates.ArtistWaitWeighted,
+        ];
+        var waitWeightedNames = waitWeighted.Select(create => create(new ArtistCatalog()).Base.Name).ToHashSet();
+        Console.WriteLine($"待つほど優先は、追加された曲を {itemCount * LibraryCandidate.AdoptedAddedWaitFactor} 回待っていたことにする");
+
         var candidates = LibraryExperiment.AllCandidates
+            .Select(create => (Func<ArtistCatalog, LibraryCandidate>)(catalog =>
+            {
+                var candidate = create(catalog);
+                return waitWeightedNames.Contains(candidate.Base.Name)
+                    ? candidate.WithAddedWait(LibraryCandidate.AdoptedAddedWaitFactor)
+                    : candidate;
+            }))
             .Select(create => (Create: create, Fixed: create(CreateCatalog(artists)).Base)).ToList();
 
         var rows = candidates.AsParallel().AsOrdered().Select(candidate =>
@@ -100,11 +115,7 @@ public static class FinalExperiment
             }));
 
         var addedWaitRows =
-            from create in new Func<ArtistCatalog, LibraryCandidate>[]
-            {
-                _ => LibraryCandidate.All.Single(c => c.Base == Candidates.WaitWeighted),
-                ExtraLibraryCandidates.ArtistWaitWeighted,
-            }
+            from create in waitWeighted
             from factor in AddedWaitFactors
             select (Create: create, Factor: factor);
 
@@ -114,11 +125,7 @@ public static class FinalExperiment
             ["名前", "待ち回数", "得点", "増減あり", "追加", "間に合わず", "初回(平均)", "初回(最長)"],
             addedWaitRows.AsParallel().AsOrdered().Select(row =>
             {
-                LibraryCandidate Create(ArtistCatalog catalog) => row.Create(catalog) with
-                {
-                    ToPlayerState = (state, songs, _) =>
-                        LibraryCandidate.RestoreWaitWeighted(state, songs, addedWait: songs.Count * row.Factor),
-                };
+                LibraryCandidate Create(ArtistCatalog catalog) => row.Create(catalog).WithAddedWait(row.Factor);
                 var edited = Enumerable.Range(0, Trials).Select(trial => LibraryMeter.RunWithArtists(
                     Create, artists, Draws, EditInterval, editSongs, BaseSeed + trial, keepState: true)).ToArray();
                 double late = LateRate(edited, deadline);

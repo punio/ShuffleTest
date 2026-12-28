@@ -12,6 +12,15 @@ public sealed record LibraryCandidate(
     Func<int[], IReadOnlyList<Guid>, LibraryState> ToLibraryState,
     Func<LibraryState, IReadOnlyList<Guid>, Random, int[]> ToPlayerState)
 {
+    /// <summary>待つほど優先：追加された曲を、曲数の何倍待っていたことにするか。追加した曲を早めに流すために採用した値。</summary>
+    public const int AdoptedAddedWaitFactor = 3;
+
+    /// <summary>待つほど優先（アーティスト付きも）で、追加された曲を曲数の factor 倍待っていたことにする。</summary>
+    public LibraryCandidate WithAddedWait(int factor) => this with
+    {
+        ToPlayerState = (state, songs, _) => RestoreWaitWeighted(state, songs, addedWait: songs.Count * factor),
+    };
+
     public static IReadOnlyList<LibraryCandidate> All { get; } =
     [
         new(Candidates.RandomPick, (_, _) => new([], []), (_, _, _) => []),
@@ -56,6 +65,7 @@ public sealed record LibraryCandidate(
 
     // 待つほど優先：Ids = すべての曲、Values = 曲ごとの待った回数。
     // 追加された曲は、最初から再生するときと同じく、平均的な間隔（= 曲数）だけ待っていたことにする
+    // （過去の実験の結果を保つため、ここでの値は変えない。採用した値は AdoptedAddedWaitFactor）
     internal static LibraryState SaveWaitWeighted(int[] waits, IReadOnlyList<Guid> songs) => new([.. songs], waits);
 
     internal static int[] RestoreWaitWeighted(LibraryState state, IReadOnlyList<Guid> songs, Random random) =>
