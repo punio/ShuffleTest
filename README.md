@@ -5,6 +5,24 @@
 - .NET 11 / C# コンソールアプリ
 - `ShuffleTest.slnx` を Visual Studio 2026 で開く
 
+## ブログから来た方へ
+
+ブログの測定結果は、「最終測定」で再現できます。
+
+```bash
+dotnet run -c Release --project src/ShuffleTest -- final
+```
+
+- 結果のまとめは [docs/08-final.md](docs/08-final.md)、出力の控えは [docs/results/final.txt](docs/results/final.txt)
+- GUID での保存サイズは [docs/05-save-size.md](docs/05-save-size.md)
+- 「待つほど優先」の 2 方式は、追加した曲を 300 回待っていたことにしています。100 回などに変えた場合の結果も、同じ出力に含まれます
+- 処理時間は環境によって変わります
+- 名前の対応：ブログの「直近の曲を除外」は「直近半分を除外」、「アーティストを散らす」は「アーティスト分散」
+
+この下の説明は、最初に行った「基本の実験」が中心です。条件が違うので、ブログの数字とは一致しないものがあります。
+
+## 実行方法
+
 基本の実験：
 
 ```bash
@@ -35,7 +53,7 @@ dotnet run -c Release --project src/ShuffleTest -- library
 dotnet run -c Release --project src/ShuffleTest -- seed
 ```
 
-最終測定（全方式をまとめて測る。ブログ用）：
+最終測定（全方式をまとめて測る）：
 
 ```bash
 dotnet run -c Release --project src/ShuffleTest -- final
